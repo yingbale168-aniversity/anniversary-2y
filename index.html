@@ -504,6 +504,118 @@ main{position:relative;z-index:1}
 footer{position:relative;z-index:1;text-align:center;padding:30px 20px 100px;color:var(--ink-soft);font-weight:600}
 footer .hand{font-family:var(--hand);font-size:1.6rem;color:var(--rose-deep)}
 
+/* =========================================================
+   ✨ ANIMATION UPGRADE
+   ========================================================= */
+/* intro: the envelope screen opens like a circle "iris" */
+@property --hole{syntax:'<length-percentage>';inherits:false;initial-value:0%}
+#lock{transition:--hole 1.4s cubic-bezier(.65,0,.25,1),opacity .8s .7s,visibility 1.5s}
+#lock.gone{--hole:160%;
+  -webkit-mask-image:radial-gradient(circle at 50% 42%,transparent var(--hole),#000 calc(var(--hole) + 3%));
+          mask-image:radial-gradient(circle at 50% 42%,transparent var(--hole),#000 calc(var(--hole) + 3%))}
+
+/* scroll progress bar with a little heart riding it */
+#progress{position:fixed;left:0;top:0;width:100%;height:4px;z-index:950;pointer-events:none;opacity:0;transition:opacity .6s}
+body:not(.locked) #progress{opacity:1}
+#progress::before{content:"";position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--p,0));
+  background:linear-gradient(90deg,#ffb6cf,#ff7aa8,#9b7bc8);border-radius:0 4px 4px 0;box-shadow:0 0 10px rgba(255,122,168,.6)}
+#progress span{position:absolute;top:-7px;left:0;font-size:14px;transform:translateX(calc(var(--p,0) * (100vw - 18px)))}
+
+/* tiny hearts wherever she taps */
+.tapfx{position:fixed;z-index:1200;pointer-events:none;font-size:15px;margin:-9px 0 0 -9px;animation:tapfx .9s ease-out forwards}
+@keyframes tapfx{0%{transform:translate(0,0) scale(.3);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1.1) rotate(25deg);opacity:0}}
+
+/* section titles: letters pop in one by one + a hand-drawn underline */
+.title .w{display:inline-block;white-space:nowrap}
+.title .ch{display:inline-block;opacity:0;transform:translateY(.55em) rotate(10deg) scale(.5)}
+.title.in .ch{animation:chIn .7s cubic-bezier(.3,1.6,.5,1) forwards;animation-delay:calc(var(--i) * 38ms + .1s)}
+@keyframes chIn{to{opacity:1;transform:none}}
+.squiggle{display:block;width:160px;height:16px;margin:2px auto 0;overflow:visible}
+.squiggle path{fill:none;stroke:#ffb6cf;stroke-width:4;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset 1.3s ease .6s}
+.title.in .squiggle path{stroke-dashoffset:0}
+
+/* richer scroll-in motions */
+.reveal{will-change:transform,opacity}
+.t-item.reveal:nth-child(odd){transform:translateX(-60px) rotate(-2.5deg)}
+.t-item.reveal:nth-child(even){transform:translateX(60px) rotate(2.5deg)}
+.t-item.reveal{transition-duration:1s;transition-timing-function:cubic-bezier(.2,1.2,.4,1)}
+.t-item.reveal.in{transform:none}
+.flip.reveal{transform:scale(.55) rotate(-8deg) translateY(20px);transition-timing-function:cubic-bezier(.3,1.5,.5,1);transition-duration:.8s}
+.flip.reveal.in{transform:none}
+.polaroid.reveal{transform:translateY(-90px) rotate(calc(var(--r,0deg) * 4)) scale(1.15)}
+.polaroid.reveal.in{transform:rotate(var(--r,0deg));transition:opacity .7s ease var(--d,0s),transform .9s cubic-bezier(.3,1.5,.45,1) var(--d,0s),box-shadow .45s}
+.polaroid.reveal.in:hover{transform:rotate(0) scale(1.08);transition-delay:0s}
+.stat.reveal{transform:translateY(40px) scale(.9)}
+.stat.reveal.in{transform:none}
+.dream.reveal{transform:translateX(-30px)}
+.dream.reveal.in{transform:none}
+
+/* timeline: the line grows as you scroll, dots pop and pulse, photos slowly zoom */
+.timeline::before{opacity:.25}
+.timeline::after{content:"";position:absolute;left:18px;top:0;bottom:0;width:4px;border-radius:4px;z-index:0;
+  background:linear-gradient(180deg,var(--pink-2),var(--lav-2),var(--sky-2),var(--rose));
+  transform-origin:top;transform:scaleY(var(--grow,0));box-shadow:0 0 12px rgba(255,122,168,.5)}
+.t-item{z-index:1}
+.t-dot{transform:scale(0)}
+.t-item.in .t-dot{animation:dotPop .7s cubic-bezier(.3,1.8,.5,1) .35s forwards}
+.t-dot::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:3px solid var(--pink-2);opacity:0}
+.t-item.in .t-dot::after{animation:ring 2.6s ease-out 1s infinite}
+@keyframes dotPop{to{transform:scale(1)}}
+@keyframes ring{0%{transform:scale(.9);opacity:.8}100%{transform:scale(1.8);opacity:0}}
+.t-photo{overflow:hidden;border-bottom:3px dashed var(--pink)}
+.t-photo img{border-bottom:0;transform-origin:50% 60%}
+.t-item.in .t-photo img{animation:kenburns 16s ease-in-out infinite alternate}
+@keyframes kenburns{from{transform:scale(1)}to{transform:scale(1.12) translate(-2%,-2%)}}
+@media (min-width:768px){.timeline::after{left:50%;margin-left:-2px}}
+
+/* flip cards: 3D tilt (mouse) + spring */
+.flip-inner{transform:rotateX(var(--tx,0deg)) rotateY(calc(var(--ty,0deg) + var(--fy,0deg)))}
+.flip.flipped .flip-inner{--fy:180deg;transform:rotateX(var(--tx,0deg)) rotateY(calc(var(--ty,0deg) + var(--fy,0deg)))}
+.face.front::after{content:"";position:absolute;inset:0;border-radius:17px;pointer-events:none;
+  background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.55) 45%,transparent 60%);background-size:250% 100%;animation:shine 4.5s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes shine{0%,60%{background-position:120% 0}100%{background-position:-120% 0}}
+
+/* counter digits roll when they change */
+.unit .num.tick{animation:tick .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes tick{from{transform:translateY(-45%) scale(.85);opacity:.15}to{transform:none;opacity:1}}
+
+/* welcome: avatars hop when they come together */
+.together .av img{animation:hop .7s cubic-bezier(.3,1.6,.5,1) 1.2s 2}
+@keyframes hop{50%{transform:translateY(-16px)}}
+
+/* letter: each line appears like fresh ink */
+.letter-paper p{filter:blur(5px);transform:translateX(-14px);transition:opacity 1s,transform 1s,filter 1.2s}
+.letter-paper p.on{filter:blur(0);transform:none}
+
+/* final heart: soft ripple rings */
+.heart-btn::before,.heart-btn::after{content:"";position:absolute;left:12%;right:12%;top:10%;bottom:16%;border-radius:50%;
+  border:3px solid rgba(255,122,168,.55);z-index:-1;animation:ripple 2.6s ease-out infinite;pointer-events:none}
+.heart-btn::after{animation-delay:1.3s}
+@keyframes ripple{0%{transform:scale(.75);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+
+/* gallery lightbox */
+#lightbox{position:fixed;inset:0;z-index:1050;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:rgba(58,38,72,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+#lightbox.open{opacity:1;visibility:visible}
+.lb-card{margin:0;background:#fff;padding:14px 14px 0;border-radius:6px;width:min(86vw,480px);box-shadow:0 30px 60px rgba(0,0,0,.35);
+  transform:scale(.6) rotate(-8deg);transition:transform .55s cubic-bezier(.3,1.5,.5,1)}
+#lightbox.open .lb-card{transform:rotate(-1deg)}
+.lb-card img{width:100%;aspect-ratio:1;object-fit:cover;background:var(--pink)}
+.lb-card figcaption{font-family:var(--hand);font-size:clamp(1.6rem,7vw,2.1rem);text-align:center;padding:8px 0 12px;color:var(--ink)}
+.lb-card.swap{animation:lbSwap .5s cubic-bezier(.3,1.4,.5,1)}
+@keyframes lbSwap{from{opacity:0;transform:translateX(calc(var(--dir,1) * 60px)) rotate(calc(var(--dir,1) * 6deg))}to{opacity:1;transform:rotate(-1deg)}}
+.lb-btn{position:absolute;z-index:2;border:0;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.92);color:var(--rose-deep);
+  font-size:1.6rem;font-weight:700;line-height:1;box-shadow:var(--shadow);display:grid;place-items:center;padding:0}
+.lb-close{top:max(16px,env(safe-area-inset-top));right:16px}
+.lb-prev{left:8px;top:50%;margin-top:-23px}
+.lb-next{right:8px;top:50%;margin-top:-23px}
+.lb-count{position:absolute;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));text-align:center;color:#fff;font-weight:700;letter-spacing:.1em}
+
+@media (prefers-reduced-motion:reduce){
+  .title .ch,.t-dot{opacity:1;transform:none}
+  .letter-paper p{filter:none}
+}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.2s!important}
   .reveal{transform:none}
@@ -828,6 +940,18 @@ footer .hand{font-family:var(--hand);font-size:1.6rem;color:var(--rose-deep)}
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
+
+<!-- Scroll progress bar -->
+<div id="progress" aria-hidden="true"><span>💗</span></div>
+
+<!-- Gallery lightbox (opens when a polaroid is tapped) -->
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <button class="lb-btn lb-close" aria-label="Close">×</button>
+  <button class="lb-btn lb-prev" aria-label="Previous photo">‹</button>
+  <figure class="lb-card"><img alt=""><figcaption></figcaption></figure>
+  <button class="lb-btn lb-next" aria-label="Next photo">›</button>
+  <div class="lb-count"></div>
+</div>
 
 <script>
 /* ╔════════════════════════════════════════════════════════════════╗
@@ -1346,7 +1470,7 @@ function unlock() {
   document.body.classList.remove('locked');
   scrollTo(0, 0);
   musicBtn.classList.add('show');
-  setTimeout(() => { lock.style.display = 'none'; }, 1100);
+  setTimeout(() => { lock.style.display = 'none'; }, 1600);
   startWelcome();
   setTimeout(() => { $('#chibi').classList.add('show'); sayChibi('Keep scrolling, baby! 👇'); }, 4500);
 }
@@ -1390,6 +1514,12 @@ function splitTime(ms) {
 }
 const fmt = n => n.toLocaleString('en-US');
 
+// change a number with a little roll animation
+function rollNum(el, val) {
+  if (el.textContent === val) return;
+  el.textContent = val;
+  el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick');
+}
 function updateCounter() {
   const now = new Date();
   const isAnniv = now >= CONFIG.anniversary;
@@ -1397,10 +1527,10 @@ function updateCounter() {
 
   $('#counterLabel').textContent = isAnniv ? 'We have been together for' : 'Our 2nd anniversary in:';
   $('#counterSuffix').textContent = isAnniv ? '…and counting ❤️' : '…and I\'m counting every one of them 🥰';
-  $('#cD').textContent = fmt(t.d);
-  $('#cH').textContent = String(t.h).padStart(2, '0');
-  $('#cM').textContent = String(t.m).padStart(2, '0');
-  $('#cS').textContent = String(t.s).padStart(2, '0');
+  rollNum($('#cD'), fmt(t.d));
+  rollNum($('#cH'), String(t.h).padStart(2, '0'));
+  rollNum($('#cM'), String(t.m).padStart(2, '0'));
+  rollNum($('#cS'), String(t.s).padStart(2, '0'));
 
   if (statsShown) setStats(daysTogether());
   return isAnniv;
@@ -1453,19 +1583,54 @@ new IntersectionObserver((entries, obs) => {
     b.addEventListener('click', () => {
       const on = b.classList.toggle('flipped');
       b.setAttribute('aria-pressed', on);
+      if (on) { const [x, y] = centerOf(b); FX.burst(x, y, 16, { hearts: true, power: 5 }); }
     });
     grid.appendChild(b);
   });
 })();
 
 /* ------------------------------------------------------------------
-   6. GALLERY — tap to straighten & grow (for phones)
+   6. GALLERY — tap a polaroid to open it big (swipe / arrows for more)
 ------------------------------------------------------------------- */
-$$('.polaroid').forEach(p => p.addEventListener('click', () => {
-  const was = p.classList.contains('active');
-  $$('.polaroid.active').forEach(x => x.classList.remove('active'));
-  if (!was) p.classList.add('active');
-}));
+const Lightbox = (function () {
+  const box = $('#lightbox'), card = $('.lb-card', box), img = $('img', card), cap = $('figcaption', card), count = $('.lb-count', box);
+  const items = $$('.polaroid');
+  let idx = 0;
+  function show(i, dir) {
+    idx = (i + items.length) % items.length;
+    const src = $('img', items[idx]);
+    img.src = src.currentSrc || src.src;
+    cap.textContent = $('figcaption', items[idx]).textContent;
+    count.textContent = (idx + 1) + ' / ' + items.length;
+    if (dir) { card.style.setProperty('--dir', dir); card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap'); }
+  }
+  function open(i) {
+    show(i);
+    box.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    const [x, y] = centerOf(items[i]); FX.burst(x, y, 20, { hearts: true, power: 5 });
+  }
+  function close() { box.classList.remove('open'); document.body.style.overflow = ''; }
+  items.forEach((p, i) => p.addEventListener('click', () => open(i)));
+  $('.lb-close', box).addEventListener('click', close);
+  $('.lb-prev', box).addEventListener('click', () => show(idx - 1, -1));
+  $('.lb-next', box).addEventListener('click', () => show(idx + 1, 1));
+  box.addEventListener('click', e => { if (e.target === box) close(); });
+  addEventListener('keydown', e => {
+    if (!box.classList.contains('open')) return;
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowLeft') show(idx - 1, -1);
+    if (e.key === 'ArrowRight') show(idx + 1, 1);
+  });
+  let sx = null; // swipe left / right on phones
+  box.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+  box.addEventListener('touchend', e => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx; sx = null;
+    if (Math.abs(dx) > 50) dx < 0 ? show(idx + 1, 1) : show(idx - 1, -1);
+  });
+  return { open, close };
+})();
 
 /* ------------------------------------------------------------------
    7. LOVE LETTER — open envelope, then reveal line by line
@@ -1620,6 +1785,79 @@ $('#closeCelebrate').addEventListener('click', () => {
   document.body.style.overflow = '';
   setTimeout(() => Fireworks.stop(), 1000);
 });
+
+/* ------------------------------------------------------------------
+   ✨ ANIMATION UPGRADE
+------------------------------------------------------------------- */
+// Section titles: split into letters that pop in, plus a hand-drawn underline
+$$('.title').forEach(t => {
+  const text = t.textContent.trim();
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  let i = 0;
+  t.setAttribute('aria-label', text);
+  t.innerHTML = '<span aria-hidden="true">' + text.split(/\s+/).map(w =>
+    '<span class="w">' + Array.from(w).map(c => '<span class="ch" style="--i:' + (i++) + '">' + esc(c) + '</span>').join('') + '</span>'
+  ).join(' ') + '</span>' +
+  '<svg class="squiggle" viewBox="0 0 160 16" aria-hidden="true"><path pathLength="100" d="M4 10 Q 24 2 44 10 T 84 10 T 124 10 T 156 8"/></svg>';
+});
+
+// Timeline photos: wrap so they can slowly zoom inside their frame
+$$('.t-card > img').forEach(img => {
+  const wrap = document.createElement('div');
+  wrap.className = 't-photo';
+  img.parentNode.insertBefore(wrap, img);
+  wrap.appendChild(img);
+});
+
+// Flip cards: gentle 3D tilt that follows the mouse (computers only)
+if (matchMedia('(pointer:fine)').matches && !reduceMotion) {
+  $$('.flip').forEach(card => {
+    const inner = $('.flip-inner', card);
+    card.addEventListener('pointermove', e => {
+      const r = card.getBoundingClientRect();
+      inner.style.setProperty('--tx', (((e.clientY - r.top) / r.height) - .5) * -16 + 'deg');
+      inner.style.setProperty('--ty', (((e.clientX - r.left) / r.width) - .5) * 16 + 'deg');
+    });
+    card.addEventListener('pointerleave', () => { inner.style.setProperty('--tx', '0deg'); inner.style.setProperty('--ty', '0deg'); });
+  });
+}
+
+// Tiny hearts wherever she taps
+document.addEventListener('pointerdown', e => {
+  if (reduceMotion || document.body.classList.contains('locked')) return;
+  for (let i = 0; i < 5; i++) {
+    const s = document.createElement('span');
+    s.className = 'tapfx';
+    s.textContent = ['💗', '✨', '💕', '🌸', '💖'][i];
+    s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px';
+    s.style.setProperty('--x', rand(-45, 45) + 'px');
+    s.style.setProperty('--y', rand(-80, -30) + 'px');
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 950);
+  }
+}, { passive: true });
+
+// Scroll effects: progress bar, growing timeline line, welcome parallax
+(function scrollFX() {
+  const bar = $('#progress'), tl = $('.timeline');
+  const clouds = $$('#welcome .cloud'), duo = $('#duo'), title = $('#typeTitle');
+  let queued = false;
+  function update() {
+    queued = false;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.setProperty('--p', max > 0 ? Math.min(1, scrollY / max) : 0);
+    const r = tl.getBoundingClientRect();
+    tl.style.setProperty('--grow', Math.max(0, Math.min(1, (innerHeight * .65 - r.top) / r.height)));
+    if (!reduceMotion && scrollY < innerHeight * 1.3) {
+      clouds.forEach((c, i) => { c.style.translate = '0 ' + scrollY * (.25 + i * .12) + 'px'; });
+      duo.style.translate = '0 ' + scrollY * .3 + 'px';
+      title.style.translate = '0 ' + scrollY * .18 + 'px';
+    }
+  }
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+  addEventListener('resize', update);
+  update();
+})();
 
 /* ------------------------------------------------------------------
    Scroll fade-ins
