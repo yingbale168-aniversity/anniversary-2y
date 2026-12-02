@@ -860,6 +860,60 @@ body:not(.locked) #giftBtn .tag{animation:tagBob 2s ease-in-out infinite,tagHide
 #mbPop.open .mb-tap{opacity:.9}
 @media (prefers-reduced-motion:reduce){.mb-gift,.mb-rays{animation:none}}
 
+/* =========================================================
+   🎆 FIREWORK BOX: 10 photos shoot up and burst like fireworks
+   ========================================================= */
+.fwbox{display:flex;align-items:center;gap:16px;width:100%;max-width:620px;margin:22px auto 0;padding:18px 20px;border-radius:24px;text-align:left;color:#fff;
+  border:2px solid rgba(255,255,255,.7);position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent;
+  background:radial-gradient(circle at 12% 30%,#fff 0 1px,transparent 2px),radial-gradient(circle at 70% 20%,#fff 0 1px,transparent 2px),
+             radial-gradient(circle at 88% 75%,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle at 45% 85%,#fff 0 1px,transparent 2px),
+             linear-gradient(125deg,#2c1f52,#6a3f97 55%,#e5578a);background-size:auto,auto,auto,auto,200% 200%;
+  box-shadow:0 14px 34px rgba(106,63,151,.4);animation:fwBg 8s ease-in-out infinite alternate}
+@keyframes fwBg{to{background-position:0 0,0 0,0 0,0 0,100% 100%}}
+.fwbox:focus-visible{outline:3px solid var(--lav-2);outline-offset:3px}
+.fwbox::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);
+  transform:skewX(-20deg);animation:sweep 4s ease-in-out infinite;pointer-events:none}
+.fwbox .mb-gift{flex:none;width:84px}
+.fw-text strong{display:block;font-family:var(--hand);font-size:clamp(1.7rem,6.5vw,2.1rem);line-height:1.05}
+.fw-text small{display:block;font-weight:600;font-size:.88rem;opacity:.92;margin-top:4px}
+
+#fwPop{position:fixed;inset:0;z-index:1255;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s;
+  background:linear-gradient(180deg,#140c2e 0%,#2d1a57 45%,#6b3480 80%,#c4588f 100%)}
+#fwPop.open{opacity:1;visibility:visible}
+#fwPop .stars b{color:#fff;text-shadow:0 0 6px #fff}
+.fw-moon{position:absolute;right:12%;top:9%;width:46px;height:46px;border-radius:50%;box-shadow:-12px 6px 0 0 #fff3c4;opacity:.9;pointer-events:none}
+.fw-stage{position:absolute;left:50%;top:max(84px,env(safe-area-inset-top));bottom:220px;width:min(100vw,660px);transform:translateX(-50%);
+  --s:min(28vw,17vh,150px)}
+@media (min-width:700px){.fw-stage{width:min(94vw,940px);bottom:250px;--s:min(16vh,150px)}}
+.fw-photo{position:absolute;width:var(--s);margin:0;padding:5px 5px 0;border:0;border-radius:4px;background:#fff;
+  box-shadow:0 0 0 3px rgba(255,255,255,.25),0 0 28px rgba(255,190,220,.55),0 14px 26px rgba(0,0,0,.35);
+  transform:translate(-50%,-50%) scale(0);opacity:0;transition:left .6s cubic-bezier(.3,1.2,.5,1),top .6s cubic-bezier(.3,1.2,.5,1),width .6s cubic-bezier(.3,1.2,.5,1),opacity .4s;
+  -webkit-tap-highlight-color:transparent;cursor:zoom-in}
+.fw-photo img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:2px;background:var(--pink)}
+.fw-photo span{display:block;font-family:var(--hand);font-weight:700;color:var(--ink);font-size:clamp(.95rem,3.6vw,1.2rem);line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fw-photo.pop{opacity:1;animation:fwPop .8s cubic-bezier(.3,1.7,.45,1) forwards}
+@keyframes fwPop{0%{transform:translate(-50%,-50%) scale(0) rotate(0)}100%{transform:translate(-50%,-50%) scale(1) rotate(var(--r))}}
+.fw-photo.pop.idle{animation:fwFloat 4.5s ease-in-out infinite alternate;animation-delay:var(--fd)}
+@keyframes fwFloat{from{transform:translate(-50%,-50%) rotate(var(--r))}to{transform:translate(-50%,calc(-50% - 8px)) rotate(calc(var(--r) * -.5))}}
+.fw-photo.big{left:50%!important;top:46%!important;width:min(82vw,440px);z-index:5;cursor:zoom-out;animation:none!important;transform:translate(-50%,-50%) rotate(-1deg)!important}
+.fw-photo.big span{font-size:clamp(1.5rem,6vw,2rem);white-space:normal}
+.fw-stage.zoomed .fw-photo:not(.big){opacity:.25}
+.fw-rocket{position:fixed;left:0;top:0;width:4px;height:46px;margin:-2px 0 0 -2px;border-radius:4px;pointer-events:none;z-index:1256;transform-origin:50% 0;
+  background:linear-gradient(to bottom,#fff,rgba(255,214,140,.8) 25%,rgba(255,122,168,0));filter:drop-shadow(0 0 6px #ffd36b)}
+.fw-rocket::before{content:"";position:absolute;left:50%;top:0;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;box-shadow:0 0 12px 4px #ffd36b}
+.fw-base{position:absolute;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;z-index:2}
+.fw-base .mb-gift{width:96px;animation:none}
+.fw-base.shake .mb-gift{animation:mbShake .55s ease-in-out 2}
+.fw-base.opening .mb-lid{transform:translateY(-200%) rotate(-30deg);opacity:0}
+.fw-light{position:absolute;left:50%;bottom:120px;width:240px;height:70vh;margin-left:-120px;pointer-events:none;opacity:0;transition:opacity 1s;
+  background:linear-gradient(to top,rgba(255,226,170,.55),rgba(255,182,207,.15) 50%,transparent);clip-path:polygon(40% 100%,60% 100%,100% 0,0 0);filter:blur(6px)}
+.fw-base.opening .fw-light{opacity:1}
+.fw-msg{margin:0;color:#fff;font-family:var(--hand);font-weight:700;font-size:clamp(1.4rem,5.6vw,1.8rem);text-shadow:0 2px 12px rgba(0,0,0,.4);min-height:1.3em;text-align:center;padding:0 12px}
+.fw-actions{display:flex;gap:10px;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s;pointer-events:none}
+.fw-actions.show{opacity:1;transform:none;pointer-events:auto}
+.fw-actions .btn{padding:11px 20px;font-size:.92rem}
+@media (prefers-reduced-motion:reduce){.fwbox,.fw-photo.pop.idle{animation:none}}
+
 @media (prefers-reduced-motion:reduce){
   .reveal{filter:none}
   .aurora,.stars,.tl-spark{display:none}
@@ -1102,6 +1156,11 @@ body:not(.locked) #giftBtn .tag{animation:tagBob 2s ease-in-out infinite,tagHide
     <p class="subtitle reveal">Six little boxes, each hiding a memory. Tap one to open it 🎁</p>
     <div class="mboxes" id="mboxes"></div>
     <p class="mb-progress" id="mbProgress" aria-live="polite"></p>
+
+    <button class="fwbox reveal" id="fwBox" type="button" style="--c1:#ff9cc0;--c2:#9b7bc8;--rb:#ffe08a">
+      <span class="mb-gift" aria-hidden="true"><span class="mb-lid"><span class="mb-bow"></span></span><span class="mb-body"></span></span>
+      <span class="fw-text"><strong>The Firework Box 🎆</strong><small>10 memories inside. Tap to light it up!</small></span>
+    </button>
   </section>
 
   <section id="letter" class="section" data-chibi="I wrote this for you ✍️">
@@ -1241,6 +1300,23 @@ body:not(.locked) #giftBtn .tag{animation:tagBob 2s ease-in-out infinite,tagHide
   <button class="lb-btn g-x" id="mbX" type="button" aria-label="Close">×</button>
 </div>
 
+<!-- 🎆 Firework box pop-up -->
+<div id="fwPop" role="dialog" aria-modal="true" aria-hidden="true" aria-label="The Firework Box">
+  <div class="stars" id="fwStars" aria-hidden="true"></div>
+  <div class="fw-moon" aria-hidden="true"></div>
+  <div class="fw-stage" id="fwStage"></div>
+  <div class="fw-base" id="fwBase" style="--c1:#ff9cc0;--c2:#9b7bc8;--rb:#ffe08a">
+    <div class="fw-light" aria-hidden="true"></div>
+    <p class="fw-msg" id="fwMsg" aria-live="polite"></p>
+    <span class="mb-gift" id="fwLauncher" aria-hidden="true"><span class="mb-lid"><span class="mb-bow"></span></span><span class="mb-body"></span></span>
+    <div class="fw-actions" id="fwActions">
+      <button class="btn" id="fwAgain" type="button">Again 🎆</button>
+      <button class="btn soft" id="fwClose" type="button">Close</button>
+    </div>
+  </div>
+  <button class="lb-btn g-x" id="fwX" type="button" aria-label="Close">×</button>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <!-- Scroll progress bar -->
@@ -1329,6 +1405,20 @@ const CONFIG = {
     { img: 'photo5.jpg',  title: 'Golden hour ✨',        note: 'The sun was pretty, but you were prettier.' },
     { img: 'memory5.jpg', title: 'One year down',        note: 'And a whole lifetime to go 🎂' },
     { img: 'photo8.jpg',  title: 'A wish for us',        note: 'Every wish I make is still you 🏮' }
+  ],
+
+  // 🎆 Firework Box: the 10 photos that shoot up like fireworks
+  fireworkPhotos: [
+    { img: 'photo1.jpg',  cap: 'Us 💕' },
+    { img: 'photo2.jpg',  cap: 'Your smile' },
+    { img: 'photo3.jpg',  cap: 'Angkor days' },
+    { img: 'photo4.jpg',  cap: 'Silly us 😝' },
+    { img: 'photo5.jpg',  cap: 'Golden hour' },
+    { img: 'photo6.jpg',  cap: 'Hand in hand' },
+    { img: 'photo7.jpg',  cap: 'Date night 🍜' },
+    { img: 'photo8.jpg',  cap: 'Lantern wishes' },
+    { img: 'photo9.jpg',  cap: 'Forever' },
+    { img: 'memory6.jpg', cap: '2 years 🎆' }
   ],
 
   // What chibi Tithraksa says when you click him
@@ -1486,7 +1576,8 @@ const FX = (function () {
       ctx.globalAlpha = Math.min(1, p.life / 40);
       ctx.translate(p.x, p.y); ctx.rotate(p.rot);
       ctx.fillStyle = p.c;
-      if (p.shape === 'heart') { heartPath(ctx, p.s); ctx.fill(); }
+      if (p.shape === 'spark') { ctx.strokeStyle = p.c; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-p.vx * 3.2, -p.vy * 3.2); ctx.stroke(); }
+      else if (p.shape === 'heart') { heartPath(ctx, p.s); ctx.fill(); }
       else if (p.shape === 'circle') { ctx.beginPath(); ctx.arc(0, 0, p.s / 3, 0, 7); ctx.fill(); }
       else ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
       ctx.restore();
@@ -1520,8 +1611,21 @@ const FX = (function () {
     if (!running) { running = true; requestAnimationFrame(loop); }
   }
 
+  // a ring of glowing streaks, like a real firework
+  const fwCols = ['#ff5c93', '#ffd36b', '#9ee0c0', '#a9d2f5', '#cdb4f0', '#ff9b5f', '#ff9cc0'];
+  function firework(x, y, n = 70, color) {
+    if (reduceMotion) n = Math.min(n, 20);
+    const base = color || fwCols[Math.floor(rand(0, fwCols.length))];
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + rand(-0.06, 0.06), sp = rand(3.2, 6.8);
+      parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 0.06, s: 3, rot: 0, vr: 0,
+        c: Math.random() < 0.25 ? '#fff' : base, shape: 'spark', life: rand(50, 85) });
+    }
+    if (!running) { running = true; requestAnimationFrame(loop); }
+  }
+
   addEventListener('resize', () => { ctx = sizeCanvas(c); });
-  return { burst, rain };
+  return { burst, rain, firework };
 })();
 
 function centerOf(el) { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
@@ -2396,6 +2500,128 @@ if (matchMedia('(pointer:fine)').matches && !reduceMotion) {
   pop.addEventListener('click', close);
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   progress(false);
+})();
+
+/* ------------------------------------------------------------------
+   🎆 FIREWORK BOX: 10 photos shoot up out of the box and burst open
+------------------------------------------------------------------- */
+(function fireworkBox() {
+  const pop = $('#fwPop'), stage = $('#fwStage'), base = $('#fwBase'), launcher = $('#fwLauncher'), msg = $('#fwMsg'), actions = $('#fwActions');
+  const photos = CONFIG.fireworkPhotos.slice(0, 10);
+  // where each photo bursts open: [x%, y%] of the sky area
+  const slots = [[19, 13], [50, 9], [80, 14], [31, 37], [69, 34], [16, 60], [50, 58], [84, 61], [32, 86], [68, 84]];
+  let timers = [], ambient = null;
+
+  if (!reduceMotion) for (let i = 0; i < 26; i++) {
+    const b = document.createElement('b');
+    b.textContent = i % 4 ? '·' : '✦';
+    b.style.cssText = 'left:' + rand(2, 98) + '%;top:' + rand(2, 70) + '%;font-size:' + rand(10, 22) + 'px;--t:' + rand(2, 4.5) + 's;--d:' + rand(-4, 0) + 's';
+    $('#fwStars').appendChild(b);
+  }
+
+  const els = photos.map((ph, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'fw-photo';
+    const [x, y] = slots[i % slots.length];
+    b.style.cssText = 'left:' + x + '%;top:' + y + '%;--r:' + ((i % 2 ? 1 : -1) * rand(3, 9)).toFixed(1) + 'deg;--fd:' + (-i * 0.4) + 's';
+    b.innerHTML = '<img alt="" data-fallback="photo" onerror="imgFallback(this)"><span></span>';
+    $('img', b).src = ph.img;
+    $('span', b).textContent = ph.cap;
+    b.setAttribute('aria-label', ph.cap);
+    b.addEventListener('click', e => {
+      e.stopPropagation();
+      const big = !b.classList.contains('big');
+      els.forEach(o => o.classList.remove('big'));
+      b.classList.toggle('big', big);
+      stage.classList.toggle('zoomed', big);
+      if (big) { const [cx, cy] = [innerWidth / 2, innerHeight * 0.46]; setTimeout(() => FX.burst(cx, cy, 30, { hearts: true, power: 6 }), 350); }
+    });
+    stage.appendChild(b);
+    return b;
+  });
+
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+
+  function rocket(el, i) {
+    const [sx, sy] = centerOf(launcher);
+    const [tx, ty] = centerOf(el);
+    const go = () => {
+      el.classList.add('pop');
+      FX.firework(tx, ty, 70);
+      later(() => FX.burst(tx, ty, 14, { hearts: true, power: 4 }), 120);
+      later(() => el.classList.add('idle'), 850);
+    };
+    if (reduceMotion) return go();
+    const r = document.createElement('i');
+    r.className = 'fw-rocket';
+    const ang = Math.atan2(tx - sx, -(ty - sy)) * 180 / Math.PI;
+    pop.appendChild(r);
+    const wob = (i % 2 ? 1 : -1) * 40;
+    const anim = r.animate([
+      { transform: 'translate(' + sx + 'px,' + sy + 'px) rotate(' + ang + 'deg)', opacity: 1 },
+      { transform: 'translate(' + ((sx + tx) / 2 + wob) + 'px,' + ((sy + ty) / 2) + 'px) rotate(' + ang + 'deg)', opacity: 1, offset: .55 },
+      { transform: 'translate(' + tx + 'px,' + ty + 'px) rotate(' + ang + 'deg)', opacity: .9 }
+    ], { duration: 700, easing: 'cubic-bezier(.25,.6,.35,1)' });
+    anim.onfinish = () => { r.remove(); go(); };
+  }
+
+  function launch() {
+    timers.forEach(clearTimeout); timers = [];
+    clearInterval(ambient);
+    els.forEach(e => e.classList.remove('pop', 'idle', 'big'));
+    stage.classList.remove('zoomed');
+    base.classList.remove('opening', 'shake');
+    actions.classList.remove('show');
+    msg.textContent = 'Ready? 3… 2… 1…';
+    void base.offsetWidth;
+    base.classList.add('shake');
+    later(() => {
+      base.classList.add('opening');
+      const [x, y] = centerOf(launcher);
+      FX.burst(x, y, 40, { power: 7 });
+      msg.textContent = '';
+    }, 1200);
+    els.forEach((el, i) => later(() => rocket(el, i), 1500 + i * 330));
+    const end = 1500 + els.length * 330 + 900;
+    later(() => {
+      msg.textContent = '10 memories, one love 💞 Tap a photo';
+      actions.classList.add('show');
+      FX.rain(60);
+      if (!reduceMotion) ambient = setInterval(() => FX.firework(rand(innerWidth * .1, innerWidth * .9), rand(innerHeight * .08, innerHeight * .4), 50), 1700);
+    }, end);
+  }
+  function open() {
+    pop.classList.add('open');
+    pop.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('celebrating');
+    document.body.style.overflow = 'hidden';
+    if (!isPlaying()) playSong();
+    setTimeout(() => $('#fwX').focus({ preventScroll: true }), 300);
+    launch();
+  }
+  function close() {
+    if (!pop.classList.contains('open')) return;
+    timers.forEach(clearTimeout); timers = [];
+    clearInterval(ambient);
+    $$('.fw-rocket', pop).forEach(r => r.remove());
+    pop.classList.remove('open');
+    pop.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('celebrating');
+    document.body.style.overflow = '';
+    $('#fwBox').focus({ preventScroll: true });
+  }
+  $('#fwBox').addEventListener('click', open);
+  $('#fwAgain').addEventListener('click', launch);
+  $('#fwClose').addEventListener('click', close);
+  $('#fwX').addEventListener('click', close);
+  // tapping the sky un-zooms a big photo
+  pop.addEventListener('click', e => { if (e.target === pop || e.target === stage) { els.forEach(o => o.classList.remove('big')); stage.classList.remove('zoomed'); } });
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !pop.classList.contains('open')) return;
+    if (stage.classList.contains('zoomed')) { els.forEach(o => o.classList.remove('big')); stage.classList.remove('zoomed'); }
+    else close();
+  });
 })();
 
 /* ------------------------------------------------------------------
