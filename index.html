@@ -672,6 +672,48 @@ body.celebrating #petals{z-index:1260}
 #code{transition:border-color .3s,box-shadow .3s}
 #code:focus{box-shadow:0 0 0 5px rgba(255,182,207,.35)}
 
+/* lock screen gets the same dreamy sky as the welcome */
+#lock > :not(.aurora):not(.stars){position:relative;z-index:1}
+#lock .stars b{color:#fff;text-shadow:0 0 10px #ff9cc0,0 0 3px #fff}
+
+/* love counter: each box fills up as time passes; the seconds box beats */
+.unit{position:relative;overflow:hidden}
+.unit::after{content:"";position:absolute;left:10px;right:10px;bottom:6px;height:4px;border-radius:4px;
+  background:linear-gradient(90deg,#ffb6cf,#ff7aa8);transform-origin:left;transform:scaleX(var(--f,0));transition:transform .8s cubic-bezier(.3,1.2,.5,1);opacity:.75}
+.unit::before{content:"";position:absolute;left:10px;right:10px;bottom:6px;height:4px;border-radius:4px;background:rgba(255,255,255,.7)}
+.unit:nth-child(2)::after{background:linear-gradient(90deg,#d9c6ff,#9b7bc8)}
+.unit:nth-child(3)::after{background:linear-gradient(90deg,#bfe0ff,#6fb0e8)}
+.unit:nth-child(4)::after{background:linear-gradient(90deg,#ffe0a8,#ffaf5f)}
+.unit:nth-child(4){animation:unitBeat 1s ease-in-out infinite}
+@keyframes unitBeat{0%,100%{transform:scale(1)}12%{transform:scale(1.045)}24%{transform:scale(1)}}
+
+/* timeline: a glowing spark rides the tip of the line */
+.tl-spark{position:absolute;left:20px;top:calc(var(--grow,0) * 100%);z-index:2;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,#fff 0 25%,#ff9cc0 45%,rgba(255,122,168,0) 70%);box-shadow:0 0 18px 6px rgba(255,122,168,.55);
+  animation:sparkPulse 1.4s ease-in-out infinite;opacity:calc(var(--grow,0) * 40)}
+.tl-spark::after{content:"✦";position:absolute;inset:-14px;display:grid;place-items:center;color:#fff;font-size:12px;animation:spinA2 3s linear infinite}
+@keyframes sparkPulse{50%{box-shadow:0 0 26px 10px rgba(255,122,168,.35)}}
+@keyframes spinA2{to{transform:rotate(360deg)}}
+@media (min-width:768px){.tl-spark{left:50%}}
+
+/* bucket list: the line draws itself through a done dream, plus a progress bar */
+.dream input:checked ~ .txt{text-decoration:none}
+.dream .txt .s{background:linear-gradient(#ff9cc0,#ff9cc0) no-repeat 0 58%/0% 2px;transition:background-size .7s ease,color .4s}
+.dream input:checked ~ .txt .s{background-size:100% 2px}
+.dream input:checked + .box{animation:boxPop .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes boxPop{0%{transform:scale(.6)}100%{transform:rotate(-8deg) scale(1.08)}}
+.dream-bar{height:10px;border-radius:10px;background:rgba(255,214,232,.6);margin:16px 8px 0;overflow:hidden}
+.dream-bar i{display:block;height:100%;width:100%;border-radius:inherit;transform-origin:left;transform:scaleX(var(--f,0));
+  background:linear-gradient(90deg,#ffb6cf,#ff7aa8,#9b7bc8,#ffb6cf);transition:transform 1s cubic-bezier(.3,1.3,.5,1);
+  background-size:200% 100%;animation:barFlow 3s linear infinite}
+@keyframes barFlow{to{background-position:-200% 0}}
+
+/* gallery: polaroids float gently once they've landed */
+.polaroid.reveal.in{animation:floaty 5s ease-in-out calc(var(--d,0s) + 1s) infinite alternate}
+.polaroid.reveal.in:nth-child(3n+2){animation-duration:6s}
+.polaroid.reveal.in:nth-child(3n){animation-duration:4.4s}
+@keyframes floaty{from{translate:0 0}to{translate:0 -7px}}
+
 /* sparkle trail behind the mouse (computers) */
 .trail{position:fixed;z-index:1200;pointer-events:none;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;
   background:radial-gradient(circle,#fff 0 30%,#ffb6cf 60%,transparent 70%);animation:trail .8s ease-out forwards}
@@ -679,7 +721,7 @@ body.celebrating #petals{z-index:1260}
 
 @media (prefers-reduced-motion:reduce){
   .reveal{filter:none}
-  .aurora,.stars{display:none}
+  .aurora,.stars,.tl-spark{display:none}
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -708,6 +750,8 @@ body.celebrating #petals{z-index:1260}
      1. LOCKED INTRO  (password is set in the EDIT ZONE below)
      ========================================================= -->
 <div id="lock" role="dialog" aria-modal="true" aria-labelledby="lockHello">
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="stars" id="lockStars" aria-hidden="true"></div>
   <p class="lock-hello" id="lockHello">A little something, just for you…</p>
 
   <div class="env bob" id="lockEnv">
@@ -945,6 +989,7 @@ body.celebrating #petals{z-index:1260}
     <p class="subtitle reveal">Our little bucket list. Tick them off together, one by one.</p>
     <div class="card dreams reveal">
       <div id="dreamList"></div>
+      <div class="dream-bar" aria-hidden="true"><i id="dreamBar"></i></div>
       <p class="dream-progress" id="dreamProgress"></p>
     </div>
   </section>
@@ -1620,6 +1665,9 @@ function updateCounter() {
   rollNum($('#cH'), String(t.h).padStart(2, '0'));
   rollNum($('#cM'), String(t.m).padStart(2, '0'));
   rollNum($('#cS'), String(t.s).padStart(2, '0'));
+  // little progress bars under each number
+  const fill = [isAnniv ? (t.d % 365) / 365 : 1 - t.d / 365, t.h / 24, t.m / 60, t.s / 60];
+  $$('.clock .unit').forEach((u, i) => u.style.setProperty('--f', Math.max(0.02, Math.min(1, fill[i]))));
 
   if (statsShown) setStats(daysTogether());
   return isAnniv;
@@ -1755,8 +1803,8 @@ $('#openLetter').addEventListener('click', openLetter);
     const label = document.createElement('label');
     label.className = 'dream reveal';
     label.style.setProperty('--d', i * 0.06 + 's');
-    label.innerHTML = '<input type="checkbox"><span class="box"></span><span class="txt"></span>';
-    $('.txt', label).textContent = d;
+    label.innerHTML = '<input type="checkbox"><span class="box"></span><span class="txt"><span class="s"></span></span>';
+    $('.txt .s', label).textContent = d;
     const cb = $('input', label);
     cb.checked = !!saved[i];
     cb.addEventListener('change', () => {
@@ -1769,6 +1817,7 @@ $('#openLetter').addEventListener('click', openLetter);
   });
   function progress() {
     const done = $$('input:checked', list).length, all = CONFIG.dreams.length;
+    $('#dreamBar').style.setProperty('--f', done / all);
     $('#dreamProgress').textContent = done === all
       ? 'All dreams come true! Time to write new ones 💞'
       : done + ' of ' + all + ' dreams come true… so far 🌱';
@@ -1954,15 +2003,17 @@ document.addEventListener('pointerdown', e => {
    💎 POLISH PASS
 ------------------------------------------------------------------- */
 // Twinkling stars over the welcome sky
-if (!reduceMotion) {
-  const sky = $('#stars');
+if (!reduceMotion) [$('#stars'), $('#lockStars')].forEach(sky => {
   for (let i = 0; i < 16; i++) {
     const b = document.createElement('b');
     b.textContent = i % 3 ? '✦' : '✧';
     b.style.cssText = 'left:' + rand(4, 96) + '%;top:' + rand(4, 70) + '%;font-size:' + rand(8, 18) + 'px;--t:' + rand(2.4, 4.8) + 's;--d:' + rand(-5, 0) + 's';
     sky.appendChild(b);
   }
-}
+});
+
+// Timeline: a glowing spark at the tip of the growing line
+$('.timeline').insertAdjacentHTML('beforeend', '<i class="tl-spark" aria-hidden="true"></i>');
 
 // A sparkle trail that follows the mouse (computers only)
 if (matchMedia('(pointer:fine)').matches && !reduceMotion) {
