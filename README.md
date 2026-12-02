@@ -14,9 +14,17 @@ Put these files in the repo root, next to `index.html`. Any file that's missing 
 | `avatar-couple.png` | Final surprise (hugging) |
 | `memory1.jpg` … `memory6.jpg` | Timeline cards, in order |
 | `photo1.jpg` … `photo9.jpg` | Polaroid gallery |
-| `our-song.mp3` | Music button |
+| `our-song.mp3` | Optional: only used if the YouTube song is turned off |
 
 File names are case-sensitive on GitHub Pages (`Photo1.JPG` won't match `photo1.jpg`).
+
+## Our song
+
+The music is the official YouTube video of **All3rgy & Jenna Norodom - សូរិយា (អេតាស៊ីវិល)**, played in a small "Now playing" mini-player above the vinyl button. To change it, search `index.html` for `youtubeId`:
+
+- `youtubeId`: the part after `watch?v=` in a YouTube link
+- `youtubeStart`: seconds to skip at the start (for example, to skip the video's intro)
+- Set `youtubeId: ''` to use `our-song.mp3` instead. If that file is missing too, a built-in music-box lullaby plays.
 
 ## Edit the text
 

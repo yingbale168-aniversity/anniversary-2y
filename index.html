@@ -466,6 +466,22 @@ main{position:relative;z-index:1}
 #music.playing{animation:spin 3s linear infinite}
 #music .note{position:absolute;top:-10px;left:-8px;font-size:1.1rem;background:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;box-shadow:var(--shadow)}
 #music.playing .note{animation:spin 3s linear infinite reverse}
+
+/* "Now playing" mini YouTube player (sits above the vinyl button) */
+#nowPlaying{position:fixed;right:16px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 70px);z-index:900;width:224px;
+  background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(90,69,96,.28);overflow:hidden;
+  opacity:0;visibility:hidden;transform:translateY(10px) scale(.96);transform-origin:bottom right;transition:opacity .4s,transform .4s,visibility .4s}
+#nowPlaying.show{opacity:1;visibility:visible;transform:none}
+.np-head{display:flex;align-items:center;gap:6px;padding:7px 8px 7px 10px;cursor:pointer;
+  background:linear-gradient(90deg,var(--pink),var(--lav));font-size:.78rem;font-weight:700;color:var(--ink)}
+.np-head .np-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-head .np-title .khmer{font-weight:600}
+#npToggle{border:0;background:#fff;color:var(--rose-deep);width:24px;height:24px;border-radius:50%;font-weight:700;line-height:1;padding:0;flex:none}
+.np-video{position:relative;aspect-ratio:16/9;transition:max-height .4s;max-height:140px}
+.np-video iframe,#ytPlayer{position:absolute;inset:0;width:100%;height:100%;border:0}
+#nowPlaying.min .np-video{max-height:0}
+.np-hint{display:none;padding:6px 10px;font-size:.78rem;font-weight:700;color:var(--rose-deep);text-align:center;background:#fff5f9}
+#nowPlaying.hint .np-hint{display:block;animation:bob 1.6s ease-in-out infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 #chibi{position:fixed;right:8px;top:0;z-index:850;width:54px;transform:translateY(20vh);
@@ -792,6 +808,16 @@ footer .hand{font-family:var(--hand);font-size:1.6rem;color:var(--rose-deep)}
   <button class="btn" id="closeCelebrate">Back to our page 💗</button>
 </div>
 
+<!-- "Now playing" mini player for our song on YouTube (song is set in the EDIT ZONE) -->
+<div id="nowPlaying">
+  <div class="np-head" id="npHead">
+    <span>🎵</span><span class="np-title" id="npTitle"></span>
+    <button id="npToggle" aria-label="Shrink player">–</button>
+  </div>
+  <div class="np-hint">Tap ▶ to play our song 💕</div>
+  <div class="np-video"><div id="ytPlayer"></div></div>
+</div>
+
 <!-- Music button with spinning vinyl -->
 <button id="music" aria-label="Play our song"><span class="label"></span><span class="note">🎵</span></button>
 
@@ -813,6 +839,13 @@ const CONFIG = {
   startDate: new Date(2025, 5, 18, 0, 0, 0),   // 18 June 2025  (months start at 0: 5 = June)
   anniversary: new Date(2027, 5, 18, 0, 0, 0), // 18 June 2027
   iLoveYousPerDay: 10,
+
+  // 🎵 OUR SONG — plays from YouTube.
+  // youtubeId = the part after "watch?v=" in the YouTube link.
+  // Set youtubeId to '' to use our-song.mp3 (or the built-in lullaby) instead.
+  youtubeId: 'UBj9OmRnKh4',   // All3rgy & Jenna Norodom - សូរិយា (អេតាស៊ីវិល) [Official Music Video]
+  youtubeStart: 0,            // start at this many seconds (e.g. 40 to skip the video's intro)
+  songTitle: '<span class="khmer">សូរិយា</span> · All3rgy & Jenna Norodom',
 
   // 20 REASONS I LOVE YOU — { icon, text }
   reasons: [
@@ -1052,8 +1085,9 @@ function sparkles(el, n = 16) {
    Music button
 ------------------------------------------------------------------- */
 /* ------------------------------------------------------------------
-   💗 "Nanying's Lullaby" — an original little music-box song, played
-   live in the browser. It plays whenever our-song.mp3 is missing.
+   💗 "Nanying's Lullaby" — an original little music-box song. The page
+   records it into a .wav when it loads, and plays it whenever
+   our-song.mp3 is missing.
    Want a real song instead? Just add our-song.mp3 next to this page.
 
    Notes are MIDI numbers (60 = middle C, 72 = C one octave up).
@@ -1084,30 +1118,14 @@ const MusicBox = (function () {
     ['C',  [[72, 1], [76, 1], [84, 1]]]
   ];
 
-  let ctx, master, reverb, playing = false, timer, nextBar = 0, barTime = 0;
   const beat = 60 / BPM;
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-
-  function setup() {
-    if (ctx) return;
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createGain();
-    master.gain.value = 0;
-    // soft "room" reverb made from fading noise
-    reverb = ctx.createConvolver();
-    const len = ctx.sampleRate * 2.6, ir = ctx.createBuffer(2, len, ctx.sampleRate);
-    for (let ch = 0; ch < 2; ch++) {
-      const d = ir.getChannelData(ch);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
-    }
-    reverb.buffer = ir;
-    const wet = ctx.createGain(); wet.gain.value = 0.35;
-    master.connect(ctx.destination);
-    master.connect(reverb); reverb.connect(wet); wet.connect(ctx.destination);
-  }
+  const RATE = 44100;
+  const LOOP = BARS.length * beat * 3 + beat * 1.5; // one full play-through + a tiny breath
+  const TAIL = 3;                                   // seconds of ringing to wrap around the loop
 
   // one music-box "ding": a pure tone + soft bell overtones that fade away
-  function ding(midi, t, len, vol) {
+  function ding(ctx, out, midi, t, len, vol) {
     const f = hz(midi);
     [[1, 1], [2, 0.25], [3.01, 0.08]].forEach(([mult, v]) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
@@ -1116,80 +1134,181 @@ const MusicBox = (function () {
       g.gain.setValueAtTime(0, t);
       g.gain.linearRampToValueAtTime(vol * v, t + 0.008);
       g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.6, len) * (mult === 1 ? 1.6 : 0.7));
-      o.connect(g); g.connect(master);
+      o.connect(g); g.connect(out);
       o.start(t); o.stop(t + len * 1.7 + 0.8);
     });
   }
 
-  function scheduleBar(i, t) {
-    const [chord, melody] = BARS[i];
-    const [bass, a, b] = CHORDS[chord];
-    ding(bass, t, beat * 3, 0.32);            // beat 1: low note
-    ding(a, t + beat, beat, 0.13);            // beats 2 & 3: soft chord
-    ding(b, t + beat, beat, 0.11);
-    ding(a, t + beat * 2, beat, 0.12);
-    ding(b, t + beat * 2, beat, 0.10);
-    let at = t;
-    melody.forEach(([n, d]) => { ding(n, at, d * beat, 0.34); at += d * beat; });
+  // Record the whole song once (silently, in the background) into an audio buffer
+  async function render() {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const ctx = new OAC(1, Math.ceil((LOOP + TAIL) * RATE), RATE);
+    const master = ctx.createGain(); master.gain.value = 0.5;
+    const reverb = ctx.createConvolver();              // soft "room" echo made from fading noise
+    const irLen = Math.floor(RATE * 2.6), ir = ctx.createBuffer(1, irLen, RATE), d = ir.getChannelData(0);
+    for (let i = 0; i < irLen; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 3);
+    reverb.buffer = ir;
+    const wet = ctx.createGain(); wet.gain.value = 0.35;
+    master.connect(ctx.destination); master.connect(reverb); reverb.connect(wet); wet.connect(ctx.destination);
+
+    BARS.forEach(([chord, melody], i) => {
+      const t = i * beat * 3 + 0.05;
+      const [bass, a, b] = CHORDS[chord];
+      ding(ctx, master, bass, t, beat * 3, 0.32);          // beat 1: low note
+      ding(ctx, master, a, t + beat, beat, 0.13);          // beats 2 & 3: soft chord
+      ding(ctx, master, b, t + beat, beat, 0.11);
+      ding(ctx, master, a, t + beat * 2, beat, 0.12);
+      ding(ctx, master, b, t + beat * 2, beat, 0.10);
+      let at = t;
+      melody.forEach(([n, len]) => { ding(ctx, master, n, at, len * beat, 0.34); at += len * beat; });
+    });
+
+    const buf = await new Promise((ok, fail) => {
+      ctx.oncomplete = e => ok(e.renderedBuffer);       // older Safari style
+      const r = ctx.startRendering();
+      if (r && r.then) r.then(ok, fail);
+    });
+    // fold the ringing tail back onto the start so the loop is seamless
+    const src = buf.getChannelData(0), n = Math.floor(LOOP * RATE), out = new Float32Array(n);
+    out.set(src.subarray(0, n));
+    for (let i = n; i < src.length; i++) out[i - n] += src[i];
+    // make it loud enough for a phone speaker (loudest note at 85%)
+    let peak = 0;
+    for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
+    if (peak > 0) { const k = 0.85 / peak; for (let i = 0; i < n; i++) out[i] *= k; }
+    return URL.createObjectURL(toWav(out));
   }
 
-  // look-ahead scheduler: keeps ~1 bar queued so timing stays smooth
-  function pump() {
-    while (barTime < ctx.currentTime + beat * 3) {
-      scheduleBar(nextBar, barTime);
-      barTime += beat * 3;
-      nextBar = (nextBar + 1) % BARS.length;
-      if (nextBar === 0) barTime += beat * 1.5; // tiny breath before it loops
+  // turn raw samples into a .wav file the normal <audio> player can play
+  function toWav(samples) {
+    const v = new DataView(new ArrayBuffer(44 + samples.length * 2));
+    const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); str(8, 'WAVE');
+    str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, 'data'); v.setUint32(40, samples.length * 2, true);
+    for (let i = 0; i < samples.length; i++) {
+      const x = Math.max(-1, Math.min(1, samples[i]));
+      v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true);
     }
+    return new Blob([v], { type: 'audio/wav' });
   }
 
-  return {
-    get playing() { return playing; },
-    // call inside a tap/click so phones allow sound
-    prime() { setup(); if (ctx.state === 'suspended') ctx.resume(); },
-    start() {
-      setup();
-      if (playing) return;
-      playing = true;
-      ctx.resume();
-      nextBar = 0; barTime = ctx.currentTime + 0.15;
-      master.gain.cancelScheduledValues(ctx.currentTime);
-      master.gain.setValueAtTime(0, ctx.currentTime);
-      master.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 1.2);  // gentle fade-in
-      pump(); timer = setInterval(pump, 200);
-    },
-    stop() {
-      if (!playing) return;
-      playing = false;
-      clearInterval(timer);
-      const now = ctx.currentTime;
-      master.gain.cancelScheduledValues(now);
-      master.gain.setValueAtTime(master.gain.value, now);
-      master.gain.linearRampToValueAtTime(0, now + 0.6);                 // gentle fade-out
-      setTimeout(() => { if (!playing) ctx.suspend(); }, 900);
-    }
-  };
+  let ready = null;
+  return { url() { return ready || (ready = render()); } };
 })();
 
 /* ------------------------------------------------------------------
-   Music button: plays our-song.mp3 if it exists, otherwise the lullaby
+   Music button: plays our-song.mp3 if it exists, otherwise the lullaby.
+   Everything goes through one normal <audio> player, so it also plays
+   on iPhone (even with the silent switch on) and on GitHub Pages.
 ------------------------------------------------------------------- */
 const song = $('#song'), musicBtn = $('#music');
-let songMissing = false;
-song.addEventListener('error', () => { songMissing = true; });
+let usingLullaby = false, wantPlay = false;
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+
+function useLullaby() {
+  if (usingLullaby) return;
+  usingLullaby = true;
+  MusicBox.url().then(url => {
+    song.src = url;
+    song.load();
+    if (wantPlay) song.play().catch(() => {});
+  }).catch(() => { usingLullaby = false; });
+}
+// Find out early whether our-song.mp3 exists, so the tap can start music right away
+song.addEventListener('error', useLullaby);
+if (location.protocol.startsWith('http')) {
+  fetch(song.getAttribute('src'), { method: 'HEAD', cache: 'no-store' })
+    .then(r => { if (!r.ok) useLullaby(); })
+    .catch(useLullaby);
+}
+if (!CONFIG.youtubeId) MusicBox.url(); // start recording the lullaby in the background right away
+
 function setPlaying(on) {
   musicBtn.classList.toggle('playing', on);
   musicBtn.setAttribute('aria-label', on ? 'Pause our song' : 'Play our song');
 }
-function isPlaying() { return !song.paused || MusicBox.playing; }
-function playLullaby() { MusicBox.start(); setPlaying(true); }
-function playSong() {
-  MusicBox.prime(); // unlock audio during the tap (needed on iPhone)
-  if (songMissing) return playLullaby();
-  song.play().then(() => setPlaying(true)).catch(playLullaby);
+song.addEventListener('play', () => setPlaying(true));
+song.addEventListener('pause', () => setPlaying(false));
+function playAudio() {
+  wantPlay = true;
+  song.play().catch(() => { if (!usingLullaby) useLullaby(); }); // lullaby plays as soon as it's ready
 }
-function pauseSong() { song.pause(); MusicBox.stop(); setPlaying(false); }
+function pauseAudio() { wantPlay = false; song.pause(); }
+
+/* ---- Our song on YouTube (falls back to the audio above if YouTube can't load) ---- */
+const np = $('#nowPlaying');
+$('#npTitle').innerHTML = CONFIG.songTitle || 'Our song';
+let yt = null, ytReady = false, ytFailed = !CONFIG.youtubeId, ytWant = false, hintTimer, shrinkTimer;
+const ytActive = () => !ytFailed;
+function setMin(min) {
+  np.classList.toggle('min', min);
+  $('#npToggle').textContent = min ? '+' : '–';
+  $('#npToggle').setAttribute('aria-label', min ? 'Show player' : 'Shrink player');
+}
+
+function ytFallback() {
+  if (ytFailed) return;
+  ytFailed = true;
+  np.classList.remove('show');
+  if (ytWant) playAudio();
+}
+if (CONFIG.youtubeId) {
+  window.onYouTubeIframeAPIReady = function () {
+    yt = new YT.Player('ytPlayer', {
+      videoId: CONFIG.youtubeId,
+      playerVars: { start: CONFIG.youtubeStart || 0, playsinline: 1, rel: 0, modestbranding: 1 },
+      events: {
+        onReady: () => { ytReady = true; if (ytWant) yt.playVideo(); },
+        onStateChange: e => {
+          if (e.data === YT.PlayerState.PLAYING) {
+            setPlaying(true);
+            np.classList.remove('hint');
+            clearTimeout(shrinkTimer);
+            shrinkTimer = setTimeout(() => setMin(true), 8000); // tuck the video away after a bit
+          } else if (e.data === YT.PlayerState.PAUSED) {
+            setPlaying(false);
+          } else if (e.data === YT.PlayerState.ENDED) {        // play it again, forever 💕
+            yt.seekTo(CONFIG.youtubeStart || 0); yt.playVideo();
+          }
+        },
+        onError: ytFallback
+      }
+    });
+  };
+  const tag = document.createElement('script');
+  tag.src = 'https://www.youtube.com/iframe_api';
+  tag.onerror = ytFallback; // offline or YouTube blocked → use the lullaby
+  document.head.appendChild(tag);
+}
+
+function isPlaying() {
+  return ytActive() ? !!(ytReady && yt.getPlayerState() === YT.PlayerState.PLAYING) : !song.paused;
+}
+function playSong() {
+  if (!ytActive()) return playAudio();
+  ytWant = true;
+  np.classList.add('show');
+  if (ytReady) yt.playVideo();
+  // Some phones (iPhone) only allow YouTube to start from a tap on the video itself
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => {
+    if (ytWant && ytActive() && !isPlaying()) { setMin(false); np.classList.add('hint'); }
+  }, 3000);
+}
+function pauseSong() {
+  ytWant = false;
+  if (ytActive() && ytReady) yt.pauseVideo();
+  pauseAudio();
+}
 musicBtn.addEventListener('click', () => { isPlaying() ? pauseSong() : playSong(); });
+
+// tap the title bar (or –/+) to shrink or show the video
+$('#npHead').addEventListener('click', () => {
+  clearTimeout(shrinkTimer);
+  setMin(!np.classList.contains('min'));
+});
 
 /* ------------------------------------------------------------------
    1. LOCKED INTRO
