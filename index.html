@@ -1051,6 +1051,129 @@ function sparkles(el, n = 16) {
 /* ------------------------------------------------------------------
    Music button
 ------------------------------------------------------------------- */
+/* ------------------------------------------------------------------
+   💗 "Nanying's Lullaby" — an original little music-box song, played
+   live in the browser. It plays whenever our-song.mp3 is missing.
+   Want a real song instead? Just add our-song.mp3 next to this page.
+
+   Notes are MIDI numbers (60 = middle C, 72 = C one octave up).
+   Each bar is 3 beats (a gentle waltz). [note, beats]
+------------------------------------------------------------------- */
+const MusicBox = (function () {
+  const BPM = 84;
+  const CHORDS = {           // [bass note, two chord notes]
+    C: [48, 64, 67], Am: [45, 60, 64], F: [41, 60, 65], G: [43, 62, 67],
+    Em: [40, 64, 67], G7: [43, 65, 71]
+  };
+  const BARS = [             // [chord, melody]
+    ['C',  [[76, 1], [79, 1], [84, 1]]],
+    ['Am', [[83, 1.5], [81, .5], [76, 1]]],
+    ['F',  [[77, 1], [81, 1], [84, 1]]],
+    ['G',  [[83, 2], [79, 1]]],
+    ['C',  [[76, .5], [77, .5], [79, 1], [76, 1]]],
+    ['Em', [[74, 1], [76, 1], [79, 1]]],
+    ['F',  [[81, 1.5], [79, .5], [77, 1]]],
+    ['G',  [[74, 3]]],
+    ['Am', [[84, 1], [83, .5], [81, .5], [76, 1]]],
+    ['F',  [[77, 1], [81, 1], [84, 1]]],
+    ['C',  [[79, 1.5], [76, .5], [79, 1]]],
+    ['G',  [[83, 1], [86, 1], [83, 1]]],
+    ['F',  [[81, 1], [84, 1], [81, 1]]],
+    ['G',  [[79, 1], [83, 1], [86, 1]]],
+    ['G7', [[77, 1.5], [74, .5], [71, 1]]],
+    ['C',  [[72, 1], [76, 1], [84, 1]]]
+  ];
+
+  let ctx, master, reverb, playing = false, timer, nextBar = 0, barTime = 0;
+  const beat = 60 / BPM;
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  function setup() {
+    if (ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain();
+    master.gain.value = 0;
+    // soft "room" reverb made from fading noise
+    reverb = ctx.createConvolver();
+    const len = ctx.sampleRate * 2.6, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    }
+    reverb.buffer = ir;
+    const wet = ctx.createGain(); wet.gain.value = 0.35;
+    master.connect(ctx.destination);
+    master.connect(reverb); reverb.connect(wet); wet.connect(ctx.destination);
+  }
+
+  // one music-box "ding": a pure tone + soft bell overtones that fade away
+  function ding(midi, t, len, vol) {
+    const f = hz(midi);
+    [[1, 1], [2, 0.25], [3.01, 0.08]].forEach(([mult, v]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = mult === 1 ? 'triangle' : 'sine';
+      o.frequency.value = f * mult;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol * v, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.6, len) * (mult === 1 ? 1.6 : 0.7));
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + len * 1.7 + 0.8);
+    });
+  }
+
+  function scheduleBar(i, t) {
+    const [chord, melody] = BARS[i];
+    const [bass, a, b] = CHORDS[chord];
+    ding(bass, t, beat * 3, 0.32);            // beat 1: low note
+    ding(a, t + beat, beat, 0.13);            // beats 2 & 3: soft chord
+    ding(b, t + beat, beat, 0.11);
+    ding(a, t + beat * 2, beat, 0.12);
+    ding(b, t + beat * 2, beat, 0.10);
+    let at = t;
+    melody.forEach(([n, d]) => { ding(n, at, d * beat, 0.34); at += d * beat; });
+  }
+
+  // look-ahead scheduler: keeps ~1 bar queued so timing stays smooth
+  function pump() {
+    while (barTime < ctx.currentTime + beat * 3) {
+      scheduleBar(nextBar, barTime);
+      barTime += beat * 3;
+      nextBar = (nextBar + 1) % BARS.length;
+      if (nextBar === 0) barTime += beat * 1.5; // tiny breath before it loops
+    }
+  }
+
+  return {
+    get playing() { return playing; },
+    // call inside a tap/click so phones allow sound
+    prime() { setup(); if (ctx.state === 'suspended') ctx.resume(); },
+    start() {
+      setup();
+      if (playing) return;
+      playing = true;
+      ctx.resume();
+      nextBar = 0; barTime = ctx.currentTime + 0.15;
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.setValueAtTime(0, ctx.currentTime);
+      master.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 1.2);  // gentle fade-in
+      pump(); timer = setInterval(pump, 200);
+    },
+    stop() {
+      if (!playing) return;
+      playing = false;
+      clearInterval(timer);
+      const now = ctx.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setValueAtTime(master.gain.value, now);
+      master.gain.linearRampToValueAtTime(0, now + 0.6);                 // gentle fade-out
+      setTimeout(() => { if (!playing) ctx.suspend(); }, 900);
+    }
+  };
+})();
+
+/* ------------------------------------------------------------------
+   Music button: plays our-song.mp3 if it exists, otherwise the lullaby
+------------------------------------------------------------------- */
 const song = $('#song'), musicBtn = $('#music');
 let songMissing = false;
 song.addEventListener('error', () => { songMissing = true; });
@@ -1058,15 +1181,15 @@ function setPlaying(on) {
   musicBtn.classList.toggle('playing', on);
   musicBtn.setAttribute('aria-label', on ? 'Pause our song' : 'Play our song');
 }
-function playSong(quiet) {
-  if (songMissing) { if (!quiet) toast('🎵 Add "our-song.mp3" next to this page to play our song'); return; }
-  song.play().then(() => setPlaying(true)).catch(() => {
-    if (!quiet) toast('🎵 Couldn\'t play "our-song.mp3", is the file there?');
-  });
+function isPlaying() { return !song.paused || MusicBox.playing; }
+function playLullaby() { MusicBox.start(); setPlaying(true); }
+function playSong() {
+  MusicBox.prime(); // unlock audio during the tap (needed on iPhone)
+  if (songMissing) return playLullaby();
+  song.play().then(() => setPlaying(true)).catch(playLullaby);
 }
-musicBtn.addEventListener('click', () => {
-  if (song.paused) playSong(false); else { song.pause(); setPlaying(false); }
-});
+function pauseSong() { song.pause(); MusicBox.stop(); setPlaying(false); }
+musicBtn.addEventListener('click', () => { isPlaying() ? pauseSong() : playSong(); });
 
 /* ------------------------------------------------------------------
    1. LOCKED INTRO
@@ -1085,7 +1208,7 @@ $('#lockForm').addEventListener('submit', e => {
     sparkles(lockEnv, 18);
     const [x, y] = centerOf(lockEnv);
     setTimeout(() => FX.burst(x, y, 90, { hearts: true }), 350);
-    playSong(true); // starts our song if the file exists
+    playSong(); // starts our song (or the built-in lullaby)
     setTimeout(unlock, 1700);
   } else {
     lockEnv.classList.remove('shake', 'bob');
@@ -1289,7 +1412,7 @@ $('#heartBtn').addEventListener('click', function () {
   setTimeout(() => FX.burst(x, y, 80, { power: 9 }), 250);
   this.classList.add('pressed');
   Sakura.burst(isSmall() ? 40 : 70);
-  if (song.paused) playSong(true);
+  if (!isPlaying()) playSong();
   setTimeout(() => {
     this.style.display = 'none';
     const reveal = $('#surpriseReveal');
